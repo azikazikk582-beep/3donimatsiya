@@ -63,7 +63,7 @@ scene.add(new THREE.HemisphereLight(0xc8e3ff,0x26334a,1.8));
 const sun=new THREE.DirectionalLight(0xffffff,2.7);sun.position.set(6,10,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
 const grid=new THREE.GridHelper(40,40,0x3a7190,0x263b53);scene.add(grid);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x111d2c,roughness:.92}));floor.rotation.x=-Math.PI/2;floor.position.y=-.025;floor.receiveShadow=true;floor.name='Yer';scene.add(floor);
-const transform=new TransformControls(camera,renderer.domElement);scene.add(transform);transform.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(!e.value)refreshInspector()});
+const transform=new TransformControls(camera,renderer.domElement);scene.add(transform);transform.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(!e.value){refreshInspector();record()}});
 let objects=[],selected=null,mode='translate',snap=false,history=[],historyIndex=-1,historyLock=false,activeTab='transform';
 const gltfLoader=new GLTFLoader(),objLoader=new OBJLoader();
 function status(t){$('#status').textContent=t}
@@ -93,8 +93,8 @@ function duplicate(){if(!selected)return;let clone=selected.clone(true);clone.na
 $('#deleteBtn').onclick=deleteSelected;$('#duplicateBtn').onclick=duplicate;
 $('#addLight').onclick=()=>{let l=new THREE.PointLight(0xffffff,35,100);l.position.set(2,4,2);l.name='Nuqtali yorug‘lik';l.isLight=true;let helper=new THREE.PointLightHelper(l,.2);l.userData.helper=helper;scene.add(helper);addToScene(l)};
 $('#addCamera').onclick=()=>{let c=new THREE.PerspectiveCamera(50,1,.1,1000);c.position.set(4,3,5);c.lookAt(0,0,0);c.name='Kamera '+(objects.filter(o=>o.isCamera).length+1);c.isCamera=true;addToScene(c)};
-function record(){if(historyLock)return;let snap=objects.map(o=>({id:o.uuid,name:o.name,pos:o.position.toArray(),rot:o.rotation.toArray(),scale:o.scale.toArray(),visible:o.visible}));history=history.slice(0,historyIndex+1);history.push(snap);if(history.length>40)history.shift();historyIndex=history.length-1}
-function restore(snap){historyLock=true;objects.forEach(o=>scene.remove(o));objects=[];snap.forEach(s=>{let o=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial());o.name=s.name;o.position.fromArray(s.pos);o.rotation.fromArray(s.rot);o.scale.fromArray(s.scale);o.visible=s.visible;scene.add(o);objects.push(o)});selected=null;transform.detach();historyLock=false;renderTree();refreshInspector()}
+function record(){if(historyLock)return;let snap=objects.map(o=>o.clone(true));history=history.slice(0,historyIndex+1);history.push(snap);if(history.length>40)history.shift();historyIndex=history.length-1}
+function restore(snap){historyLock=true;objects.forEach(o=>scene.remove(o));objects=snap.map(o=>o.clone(true));objects.forEach(o=>scene.add(o));selected=null;transform.detach();historyLock=false;renderTree();refreshInspector()}
 $('#undoBtn').onclick=()=>{if(historyIndex>0){historyIndex--;restore(history[historyIndex]);status('Bekor qilindi (soddalashtirilgan tarix)')}};$('#redoBtn').onclick=()=>{if(historyIndex<history.length-1){historyIndex++;restore(history[historyIndex]);status('Qayta tiklandi')}};
 function download(data,name,type){let url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 async function exportGLB(){try{status('GLB eksport qilinmoqda...');let group=new THREE.Group();objects.forEach(o=>{if(!o.isLight&&!o.isCamera)group.add(o.clone(true))});let data=await new GLTFExporter().parseAsync(group,{binary:true,onlyVisible:true});download(data,'uz-3d-studio.glb','model/gltf-binary');status('GLB eksport tayyor!')}catch(e){console.error(e);status('Eksport xatosi: '+e.message)}}
