@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f"><title>3D Olam — O‘zbekcha 3D muharrir</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2d;--line:#20344d;--muted:#8da4bd;--cyan:#22d3ee;--blue:#3987ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eaf4ff;font:14px Inter,system-ui,Arial;overflow:hidden}button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#14263b;color:#eaf4ff;border-radius:10px;padding:10px 12px}button:hover{border-color:var(--cyan);background:#19334c}.primary{background:linear-gradient(110deg,#087cba,#365ef2);border:0}.app{height:100dvh;display:grid;grid-template-rows:64px 1fr}.top{display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);background:#091626}.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px}.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#22d3ee,#4266ff);display:grid;place-items:center;color:#03101d;font-weight:900}.sub{color:var(--muted);font-size:12px}.actions{display:flex;gap:8px}.workspace{min-height:0;display:grid;grid-template-columns:220px 1fr 260px}.side{background:var(--panel);padding:15px;overflow:auto}.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}h3{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#91a9c3;margin:4px 0 13px}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools button{min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}.ico{font-size:20px;color:var(--cyan)}.hint{font-size:12px;line-height:1.55;color:var(--muted);margin-top:16px}.stage{position:relative;min-width:0;background:radial-gradient(ellipse at center,#122b45 0,#091827 65%)}#viewport{position:absolute;inset:0}.toolbar{position:absolute;top:14px;left:14px;display:flex;gap:7px;flex-wrap:wrap}.toolbar button{background:#0b1b2dcc;backdrop-filter:blur(8px)}.status{position:absolute;bottom:14px;left:15px;color:#9bb1c9;font-size:12px;background:#081626c9;padding:8px 11px;border-radius:9px}.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field input{width:100%;background:#071525;border:1px solid var(--line);color:white;border-radius:8px;padding:9px;min-width:0}.triple{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.object{padding:9px;border:1px solid transparent;border-radius:8px;color:#c8d8e9;cursor:pointer;display:flex;justify-content:space-between}.object.active{background:#12304a;border-color:#1c8fb6;color:white}.empty{color:var(--muted);font-size:12px}.wide{width:100%;margin-top:8px}.danger{color:#ff9a9a}.color{height:38px;padding:3px}.mobile-tabs{display:none}
+@media(max-width:850px){.workspace{grid-template-columns:165px 1fr}.right{display:none}.side{padding:10px}.top{padding:0 10px}.brand{font-size:15px}.actions button{padding:8px;font-size:12px}.tools{grid-template-columns:1fr 1fr}.toolbar{max-width:calc(100% - 25px)}}
+@media(max-width:560px){.app{grid-template-rows:56px 1fr}.workspace{grid-template-columns:1fr}.left{display:none}.stage{grid-row:1}.top{grid-row:1}.workspace{grid-row:2}.actions button:nth-child(2){display:none}.brand .sub{display:none}.toolbar button{padding:8px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand"><div class="logo">3D</div><div>3D OLAM<div class="sub">O‘zbekcha 3D model yaratish muharriri</div></div></div><div class="actions"><button id="newBtn">＋ Yangi loyiha</button><button id="saveBtn" class="primary">⇩ GLB yuklab olish</button></div></header>
+<main class="workspace">
+<aside class="side left"><h3>Model qo‘shish</h3><div class="tools">
+<button data-shape="box"><span class="ico">▧</span>Kub</button><button data-shape="sphere"><span class="ico">◉</span>Shar</button><button data-shape="cylinder"><span class="ico">▤</span>Silindr</button><button data-shape="cone"><span class="ico">△</span>Konus</button><button data-shape="torus"><span class="ico">◎</span>Halqa</button><button data-shape="plane"><span class="ico">▱</span>Tekislik</button>
+</div><p class="hint">Obyektni tanlang va sichqoncha bilan aylantiring. G‘ildirak orqali yaqinlashtiring. Transform asboblari bilan modelni o‘zgartiring.</p><h3 style="margin-top:24px">Sahnadagi obyektlar</h3><div id="objectList"><div class="empty">Hozircha obyekt yo‘q</div></div></aside>
+<section class="stage"><div id="viewport"></div><div class="toolbar"><button id="move" class="primary">↔ Ko‘chirish</button><button id="rotate">⟳ Aylantirish</button><button id="scale">⤢ O‘lcham</button><button id="grid">▦ Setka</button><button id="camera">◉ Kamera</button></div><div class="status" id="status">Tayyor · Obyekt qo‘shishni boshlang</div></section>
+<aside class="side right"><h3>Obyekt sozlamalari</h3><div id="properties" class="empty">Sozlash uchun obyekt tanlang.</div></aside>
+</main></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {TransformControls} from 'three/addons/controls/TransformControls.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+const host=document.querySelector('#viewport'),scene=new THREE.Scene();scene.background=new THREE.Color('#091827');
+const camera=new THREE.PerspectiveCamera(48,1,.1,1000);camera.position.set(7,6,9);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xb8ddff,0x243247,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.position.set(5,9,6);sun.castShadow=true;scene.add(sun);
+const grid=new THREE.GridHelper(30,30,0x286080,0x20384e);scene.add(grid);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x0b1928,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;floor.receiveShadow=true;scene.add(floor);
+const transform=new TransformControls(camera,renderer.domElement);transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);scene.add(transform);
+let objects=[],selected=null,mode='translate';
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+new ResizeObserver(resize).observe(host);resize();
+function say(s){document.querySelector('#status').textContent=s}
+function make(shape){let geo;switch(shape){case'box':geo=new THREE.BoxGeometry(1.5,1.5,1.5);break;case'sphere':geo=new THREE.SphereGeometry(.9,40,28);break;case'cylinder':geo=new THREE.CylinderGeometry(.75,.75,1.7,40);break;case'cone':geo=new THREE.ConeGeometry(.9,1.8,40);break;case'torus':geo=new THREE.TorusGeometry(.8,.28,18,64);break;default:geo=new THREE.PlaneGeometry(2,2)}
+const mat=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(Math.random()*.6+.45,.72,.58),metalness:.18,roughness:.38,side:shape==='plane'?THREE.DoubleSide:THREE.FrontSide});
+const mesh=new THREE.Mesh(geo,mat);mesh.name=({box:'Kub',sphere:'Shar',cylinder:'Silindr',cone:'Konus',torus:'Halqa',plane:'Tekislik'})[shape]+' '+(objects.length+1);mesh.position.y=shape==='plane'?0:1;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);objects.push(mesh);choose(mesh);refresh();say(mesh.name+' qo‘shildi')}
+function choose(o){selected=o;transform.attach(o);refresh();say(o.name+' tanlandi')}
+function refresh(){const list=document.querySelector('#objectList');list.innerHTML='';if(!objects.length)list.innerHTML='<div class="empty">Hozircha obyekt yo‘q</div>';objects.forEach(o=>{const d=document.createElement('div');d.className='object'+(o===selected?' active':'');d.innerHTML='<span>◇ '+o.name+'</span><span>›</span>';d.onclick=()=>choose(o);list.append(d)});
+const p=document.querySelector('#properties');if(!selected){p.className='empty';p.textContent='Sozlash uchun obyekt tanlang.';return}p.className='';p.innerHTML='';
+const field=(label,content)=>{const d=document.createElement('div');d.className='field';const l=document.createElement('label');l.textContent=label;d.append(l,content);p.append(d);return d};
+const name=document.createElement('input');name.value=selected.name;name.onchange=()=>{selected.name=name.value;refresh()};field('Nomi',name);
+const color=document.createElement('input');color.type='color';color.className='color';color.value='#'+selected.material.color.getHexString();color.oninput=()=>selected.material.color.set(color.value);field('Rang',color);
+[['Joylashuv',selected.position],['Aylanish',selected.rotation],['O‘lcham',selected.scale]].forEach(([label,v])=>{const wrap=document.createElement('div');wrap.className='triple';['X','Y','Z'].forEach((axis,i)=>{const inp=document.createElement('input');inp.type='number';inp.step='.1';inp.value=(label==='Aylanish'?THREE.MathUtils.radToDeg(v[['x','y','z'][i]]):v[['x','y','z'][i]]).toFixed(2);inp.title=axis;inp.onchange=()=>{const n=Number(inp.value);v[['x','y','z'][i]]=label==='Aylanish'?THREE.MathUtils.degToRad(n):n};wrap.append(inp)});field(label,wrap)});
+const del=document.createElement('button');del.className='wide danger';del.textContent='✕ Obyektni o‘chirish';del.onclick=removeSelected;p.append(del)}
+function removeSelected(){if(!selected)return;scene.remove(selected);objects=objects.filter(o=>o!==selected);transform.detach();selected=null;refresh();say('Obyekt o‘chirildi')}
+document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>make(b.dataset.shape));
+document.querySelector('#move').onclick=()=>setMode('translate');document.querySelector('#rotate').onclick=()=>setMode('rotate');document.querySelector('#scale').onclick=()=>setMode('scale');
+function setMode(m){mode=m;transform.setMode(m);['move','rotate','scale'].forEach(id=>document.querySelector('#'+id).classList.toggle('primary',id===(m==='translate'?'move':m==='rotate'?'rotate':'scale')))}
+document.querySelector('#grid').onclick=()=>grid.visible=!grid.visible;
+document.querySelector('#camera').onclick=()=>{camera.position.set(7,6,9);orbit.target.set(0,0,0);orbit.update()};
+document.querySelector('#newBtn').onclick=()=>{if(!confirm('Barcha obyektlar o‘chirilsinmi?'))return;objects.forEach(o=>scene.remove(o));objects=[];selected=null;transform.detach();refresh();say('Yangi loyiha ochildi')};
+document.querySelector('#saveBtn').onclick=async()=>{try{const exporter=new GLTFExporter();const data=await exporter.parseAsync(scene,{binary:true,onlyVisible:true});const url=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));const a=document.createElement('a');a.href=url;a.download='3d-olam-model.glb';a.click();URL.revokeObjectURL(url);say('GLB model yuklab olindi')}catch(e){console.error(e);say('Eksportda xatolik yuz berdi')}};
+renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(objects);if(hits.length)choose(hits[0].object)});
+function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();
+</script>
+</body></html>
